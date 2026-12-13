@@ -4,6 +4,7 @@ use App\Http\Controllers\BedelController;
 use App\Http\Controllers\BinaController;
 use App\Http\Controllers\DokumController;
 use App\Http\Controllers\DosyaController;
+use App\Http\Controllers\FlatController;
 use App\Http\Controllers\DurumController;
 use App\Http\Controllers\KalemController;
 use App\Http\Controllers\KayitController;
@@ -72,10 +73,15 @@ Route::middleware(['auth', 'active.manager'])->group(function () {
 
     Route::get('/bedel-form/{id}', [BedelController::class, 'form']);
     Route::get('/bedel-form/{id}/{bedelid}', [BedelController::class, 'form']);
+    Route::get('/flats-form/{id}', [FlatController::class, 'form']);
+    Route::get('/flats-form/{id}/{flatid}', [FlatController::class, 'form']);
     Route::post('/bedel-upd/{id}/{bedelid}', [BedelController::class, 'upd']);
+    Route::post('/flats-update/{id}/{flatid}', [FlatController::class, 'upd']);
 
     Route::get('/bedel-list/{id}', [BinaController::class, 'bedelList'])->name('bedeller');
+    Route::get('/flats-list/{id}', [BinaController::class, 'flatsList'])->name('flats');
     Route::post('/bedel-add/{id}', [BedelController::class, 'add']);
+    Route::post('/flats-add/{id}', [FlatController::class, 'add']);
 
     Route::get('/kalem-list/{id}', [BinaController::class, 'kalemList'])->name('kalemler');
     Route::get('/kalem-form/{id}', [KalemController::class, 'form']);

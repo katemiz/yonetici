@@ -274,6 +274,8 @@ class DokumController extends Controller
     {
         return Kayit::where('bina_id', $this->bina->id)
             ->where('tur', '=', 'gelir')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
     }
 
@@ -281,6 +283,8 @@ class DokumController extends Controller
     {
         return Kayit::where('bina_id', $this->bina->id)
             ->where('tur', '=', 'gider')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
     }
 }

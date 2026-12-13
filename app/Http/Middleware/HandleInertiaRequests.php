@@ -18,7 +18,7 @@ class HandleInertiaRequests extends Middleware
                 ->where('bina_id', $request->session()->get('resident_bina_id'))
                 ->where('is_sakin', true)
                 ->where('is_active', true)
-                ->first(['name', 'lastname', 'door_no'])
+                ->first(['name', 'lastname'])
             : null;
 
         return array_merge(parent::share($request), [
@@ -29,7 +29,7 @@ class HandleInertiaRequests extends Middleware
                     : ($request->user()?->is_manager ? 'manager' : 'guest')),
             'resident' => $resident ? [
                 'name' => trim($resident->name . ' ' . $resident->lastname),
-                'door_no' => $resident->door_no,
+                'door_no' => $resident?->flat?->door_no,
             ] : null,
             'buildingQuota' => $request->user() && !$request->user()->isSuperuser() ? [
                 'limit' => $request->user()->building_quota,

@@ -11,4 +11,9 @@ class Okuma extends Model
     protected $guarded = [];
 
     protected $table = 'okumalar';
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
+    }
 }

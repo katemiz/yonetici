@@ -105,6 +105,22 @@ class BinaController extends Controller
         ]);
     }
 
+    public function flatsList(Request $request, int $id)
+    {
+        $bina = Bina::query()
+            ->accessibleTo(Auth::user())
+            ->findOrFail($id);
+        $flats = $bina->flats()
+            ->orderBy('door_no', 'asc')
+            ->paginate(Config::get('constants.table.no_of_results'))
+            ->withQueryString();
+
+        return Inertia::render('FlatsList', [
+            'bina' => ['id' => $bina->id, 'name' => $bina->name],
+            'flats' => $flats,
+        ]);
+    }
+
     public function kalemList(Request $request, int $id)
     {
         $bina = Bina::query()

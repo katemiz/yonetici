@@ -60,9 +60,13 @@ class DurumController extends Controller
             ->where('kayitlar.bina_id', $bina->id)
             ->where('kayitlar.tur', 'alacak')
             ->leftJoin('users', 'kayitlar.sakin_id', '=', 'users.id')
+            ->leftJoin('flats', 'users.flat_id', '=', 'flats.id')
             ->select('kayitlar.*')
-            ->orderBy('users.door_no')
-            ->orderByDesc('kayitlar.created_at');
+            ->orderByRaw('flats.door_no IS NULL')
+            ->orderByRaw('CAST(flats.door_no AS UNSIGNED)')
+            ->orderBy('flats.door_no')
+            ->orderByDesc('kayitlar.created_at')
+            ->orderByDesc('kayitlar.id');
 
         if ($search !== '') {
             $query->where(function ($query) use ($search) {
@@ -76,7 +80,7 @@ class DurumController extends Controller
             ->withQueryString()
             ->through(fn (Kayit $kayit) => [
                 'id' => $kayit->id,
-                'door_no' => $kayit->sakin?->door_no,
+                'door_no' => $kayit->sakin?->flat?->door_no,
                 'resident_name' => trim(($kayit->sakin?->name ?? '') . ' ' . ($kayit->sakin?->lastname ?? '')),
                 'description' => $kayit->aciklama,
                 'amount' => number_format((float) $kayit->tutar, 2, ',', ' '),
@@ -144,7 +148,7 @@ class DurumController extends Controller
             ->withQueryString()
             ->through(fn (Kayit $kayit) => [
                 'id' => $kayit->id,
-                'door_no' => $kayit->sakin?->door_no,
+                'door_no' => $kayit->sakin?->flat?->door_no,
                 'resident_name' => trim(($kayit->sakin?->name ?? '') . ' ' . ($kayit->sakin?->lastname ?? '')),
                 'description' => $kayit->aciklama,
                 'amount' => number_format((float) $kayit->tutar, 2, ',', ' '),

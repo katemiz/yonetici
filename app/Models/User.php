@@ -23,7 +23,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'bina_id',
-        'door_no',
+        'flat_id',
         'is_evsahibi',
         'phone',
         'payratio',
@@ -83,5 +83,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function binalar()
     {
         return $this->hasMany(Bina::class);
+    }
+
+    public function flat()
+    {
+        return $this->belongsTo(Flat::class);
     }
 }

@@ -25,6 +25,11 @@
                     <p class="menu-label">Menü</p>
                     <ul class="menu-list">
                         <li>
+                            <a href={`/flats-list/${bina.id}`}>
+                                <span class="icon-text"><span class="icon"><Building2 size={18} /></span><span>Bina Daireleri</span></span>
+                            </a>
+                        </li>
+                        <li>
                             <a href={`/sakin-list/${bina.id}`}>
                                 <span class="icon-text"><span class="icon"><Users size={18} /></span><span>Bina Sakinleri ({bina.sakinler_count})</span></span>
                             </a>

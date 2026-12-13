@@ -19,6 +19,7 @@ return new class extends Migration {
             $table->foreignIdFor(User::class);
             $table->foreignIdFor(Bina::class);
             $table->foreignIdFor(Bedel::class);
+            $table->foreignId('flat_id')->nullable()->constrained('flats');
 
             $table->foreignId('sakin_id')->nullable()->constrained('users')->nullOnDelete();
             $table->float('okuma_degeri', 12, 2);

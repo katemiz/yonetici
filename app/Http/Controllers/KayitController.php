@@ -98,7 +98,7 @@ class KayitController extends Controller
                 ],
                 'residents' => $this->bina->active_sakinler->map(fn ($sakin) => [
                     'id' => $sakin->id,
-                    'door_no' => $sakin->door_no,
+                    'door_no' => $sakin?->flat?->door_no,
                     'name' => $sakin->name,
                     'lastname' => $sakin->lastname,
                 ])->values(),
@@ -127,7 +127,7 @@ class KayitController extends Controller
                     'name' => $this->bina->name,
                 ],
                 'residents' => $this->bina->active_sakinler->map(fn ($sakin) => [
-                    'door_no' => $sakin->door_no,
+                    'door_no' => $sakin?->flat?->door_no,
                     'name' => $sakin->name,
                     'lastname' => $sakin->lastname,
                     'amount' => $this->tutarlar[$sakin->id],
@@ -427,6 +427,7 @@ class KayitController extends Controller
                 $req->input($degisken_tarih)
             ) {
                 $props['sakin_id'] = $sakin->id;
+                $props['flat_id'] = $sakin->flat_id;
                 $props['son_okuma'] = $req->input($degisken_okuma);
                 $props['note'] = $req->input('note_' . $sakin->id);
 
@@ -561,7 +562,7 @@ class KayitController extends Controller
                 'breakdown' => $kayit->dokum ? json_decode($kayit->dokum, true) : null,
                 'resident' => $kayit->sakin ? [
                     'name' => trim($kayit->sakin->name . ' ' . $kayit->sakin->lastname),
-                    'door_no' => $kayit->sakin->door_no,
+                    'door_no' => $kayit->sakin?->flat?->door_no,
                 ] : null,
                 'files' => $this->recordFiles($kayit),
                 'edit_url' => $editType ? "/kayit-form/{$editType}/{$kayit->id}" : null,

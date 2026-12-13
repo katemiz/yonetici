@@ -41,7 +41,6 @@ class Bina extends Model
         return $this->hasMany(User::class)
             ->where('is_sakin', true)
             ->where('is_active', true)
-            ->orderBy('door_no', 'asc')
             ->orderBy('id', 'asc');
     }
 
@@ -57,6 +56,11 @@ class Bina extends Model
     public function bedeller()
     {
         return $this->hasMany(Bedel::class);
+    }
+
+    public function flats()
+    {
+        return $this->hasMany(Flat::class);
     }
 
 

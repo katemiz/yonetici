@@ -59,7 +59,6 @@ class ResidentStatusController extends Controller
                 ->where('kayitlar.tur', $type)
                 ->leftJoin('users', 'kayitlar.sakin_id', '=', 'users.id')
                 ->select('kayitlar.*')
-                ->when($section === 'alacaklar', fn ($query) => $query->orderBy('users.door_no'))
                 ->orderByDesc('kayitlar.created_at');
 
             if ($search !== '') {
@@ -74,7 +73,7 @@ class ResidentStatusController extends Controller
                 ->withQueryString()
                 ->through(fn (Kayit $kayit) => [
                     'id' => $kayit->id,
-                    'door_no' => $kayit->sakin?->door_no,
+                    'door_no' => $kayit->sakin?->flat?->door_no,
                     'resident_name' => trim(($kayit->sakin?->name ?? '') . ' ' . ($kayit->sakin?->lastname ?? '')),
                     'description' => $kayit->aciklama,
                     'amount' => $this->formatAmount((float) $kayit->tutar),

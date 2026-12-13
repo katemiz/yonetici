@@ -30,20 +30,90 @@ class SayacOkumaController extends Controller
             ->where('tur', 'SAYAC')
             ->orderBy('title')
             ->get();
-        $residents = User::query()
+        $flatUsers = User::query()
             ->where('bina_id', $building->id)
-            ->where('is_sakin', true)
-            ->where('is_active', 1)
-            ->orderBy('door_no')
-            ->get();
+            ->whereNotNull('flat_id')
+            ->get()
+            ->groupBy('flat_id');
+
+        $activeResidents = $flatUsers->map(
+            fn ($users) => $users->first(fn (User $user) => $user->is_active && $user->is_sakin)
+        );
+        $owners = $flatUsers->map(
+            fn ($users) => $users->first(fn (User $user) => $user->is_evsahibi)
+        );
+
         $readings = Okuma::query()
             ->where('bina_id', $building->id)
             ->whereIn('bedel_id', $meters->modelKeys())
-            ->whereIn('sakin_id', $residents->modelKeys())
             ->orderByDesc('okuma_tarihi')
             ->orderByDesc('id')
             ->get()
-            ->groupBy(fn (Okuma $reading) => $reading->bedel_id . ':' . $reading->sakin_id);
+            ->groupBy(fn (Okuma $reading) => $reading->bedel_id . ':' . ($reading->flat_id ?? 'sakin-' . $reading->sakin_id));
+
+        $flats = $building->flats()
+            ->get()
+            ->sortBy(fn ($flat) => $flat->door_no, SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        $currentResidents = $flats->mapWithKeys(function ($flat) use ($activeResidents, $owners) {
+            $resident = $activeResidents->get($flat->id) ?? $owners->get($flat->id);
+
+            return $resident ? [$flat->id => $resident] : [];
+        });
+
+        $summaryReadings = Okuma::query()
+            ->where('bina_id', $building->id)
+            ->whereIn('bedel_id', $meters->modelKeys())
+            ->whereNotNull('flat_id')
+            ->orderByDesc('okuma_tarihi')
+            ->orderByDesc('id')
+            ->get()
+            ->unique('flat_id')
+            ->keyBy('flat_id');
+
+        $summaryResidents = User::query()
+            ->whereIn('id', $summaryReadings->pluck('sakin_id')->filter()->unique()->values())
+            ->get()
+            ->keyBy('id');
+
+        $summary = $building->flats()
+            ->orderBy('door_no')
+            ->get()
+            ->map(function ($flat) use ($summaryReadings, $summaryResidents, $currentResidents, $meters) {
+                $reading = $summaryReadings->get($flat->id);
+                $meter = $reading ? $meters->firstWhere('id', $reading->bedel_id) : null;
+                $currentResident = $currentResidents->get($flat->id);
+                $readingResident = $reading ? $summaryResidents->get($reading->sakin_id) : null;
+
+                $currentName = $currentResident
+                    ? trim($currentResident->name . ' ' . $currentResident->lastname)
+                    : null;
+                $readingName = $readingResident
+                    ? trim($readingResident->name . ' ' . $readingResident->lastname)
+                    : null;
+
+                if ($currentName && $readingName && $currentResident->id !== $readingResident->id) {
+                    $name = $currentName . ' (' . $readingName . ')';
+                } else {
+                    $name = $currentName ?? $readingName;
+                }
+
+                return [
+                    'flat_id' => $flat->id,
+                    'door_no' => $flat->door_no,
+                    'name' => $name,
+                    'date' => $reading?->okuma_tarihi,
+                    'formatted_date' => $reading?->okuma_tarihi
+                        ? Carbon::parse($reading->okuma_tarihi)->format('d.m.Y')
+                        : '',
+                    'value' => $reading ? (float) $reading->okuma_degeri : null,
+                    'unit' => $meter?->unit,
+                ];
+            })
+            ->sortBy(fn ($row) => $row['door_no'], SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
 
         $selectedMeter = $meters->firstWhere('id', $request->integer('bedel'))?->id
             ?? $meters->firstWhere('id', $request->route('idBedel'))?->id
@@ -60,14 +130,24 @@ class SayacOkumaController extends Controller
                 'title' => $meter->title,
                 'unit' => $meter->unit,
                 'rate' => (float) $meter->bedel,
-                'residents' => $residents->map(function (User $resident) use ($meter, $readings) {
-                    $items = $readings->get($meter->id . ':' . $resident->id, collect());
+                'residents' => $flats->map(function ($flat) use ($meter, $readings, $activeResidents, $owners) {
+                    $activeResident = $activeResidents->get($flat->id);
+                    $owner = $owners->get($flat->id);
+                    $responsible = $activeResident ?? $owner;
+
+                    $items = $readings->get($meter->id . ':' . $flat->id);
+                    if ($items === null && $responsible) {
+                        $items = $readings->get($meter->id . ':sakin-' . $responsible->id);
+                    }
+                    $items = $items ?? collect();
 
                     return [
-                        'id' => $resident->id,
-                        'door_no' => $resident->door_no,
-                        'name' => $resident->name,
-                        'lastname' => $resident->lastname,
+                        'id' => $responsible?->id,
+                        'door_no' => $flat->door_no,
+                        'name' => $responsible?->name,
+                        'lastname' => $responsible?->lastname,
+                        'has_active_resident' => (bool) $activeResident,
+                        'warning' => !$activeResident && !$owner,
                         'readings' => $items->values()->map(fn (Okuma $reading) => [
                             'id' => $reading->id,
                             'value' => (float) $reading->okuma_degeri,
@@ -82,6 +162,7 @@ class SayacOkumaController extends Controller
                     ];
                 })->all(),
             ])->values()->all(),
+            'summary' => $summary,
             'activeMeterId' => $selectedMeter,
             'oldInput' => [
                 'bedel_id' => old('bedel_id'),
@@ -120,6 +201,7 @@ class SayacOkumaController extends Controller
             'bina_id' => $building->id,
             'bedel_id' => $meter->id,
             'sakin_id' => $resident->id,
+            'flat_id' => $resident->flat_id,
             'okuma_degeri' => $data['okuma_degeri'],
             'okuma_tarihi' => Carbon::parse($data['okuma_tarihi'])->toDateString(),
             'note' => $data['note'] ?? null,

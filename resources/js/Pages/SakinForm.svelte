@@ -3,7 +3,7 @@
     import { ArrowLeft } from "@lucide/svelte";
     import Layout from "./Shared/Layout.svelte";
 
-    let { bina, sakin = null, durum, oldInput = {}, errors = {} } = $props();
+    let { bina, sakin = null, flats = [], durum, oldInput = {}, errors = {} } = $props();
     let notes = $state(
         untrack(() => oldInput.editor_data ?? sakin?.remarks ?? ""),
     );
@@ -76,6 +76,8 @@
         const error = errors?.[field];
         return Array.isArray(error) ? error[0] : error;
     }
+
+    const currentFlatId = $derived(value("flat_id", sakin?.flat_id));
 </script>
 
 <svelte:head>
@@ -153,20 +155,21 @@
                             >Kapı Numarası</label
                         >
                         <div class="control">
-                            <input
-                                class="input"
+                            <select
                                 id="door-number"
-                                name="door_no"
-                                type="text"
-                                placeholder="kapı numarası"
+                                name="flat_id"
+                                class="select"
                                 required
-                                value={value("door_no", sakin?.door_no)}
-                            />
+                            >
+                                {#each flats as flat}
+                                    <option value={flat.id} selected={flat.id === currentFlatId}>{flat.door_no}</option>
+                                {/each}
+                            </select>
                         </div>
-                        {#if firstError("door_no")}<p
+                        {#if firstError("flat_id")}<p
                                 class="help has-text-danger"
                             >
-                                {firstError("door_no")}
+                                {firstError("flat_id")}
                             </p>{/if}
                     </div>
 

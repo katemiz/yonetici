@@ -50,7 +50,7 @@ class PDFController extends Controller
                 'Yalnız ' .
                 $this->numberToText($this->kayit->tutar) .
                 ' TL tahsil edilmiştir.';
-            $this->borclu['kapino'] = $owner->door_no;
+            $this->borclu['kapino'] = $owner?->flat?->door_no;
             $this->borclu['isim'] = $owner->name . ' ' . $owner->lastname;
         }
     }

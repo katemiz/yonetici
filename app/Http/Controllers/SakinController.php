@@ -37,8 +37,7 @@ class SakinController extends Controller
                 $search = $request->string('search')->trim()->toString();
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', '%' . $search . '%')
-                        ->orWhere('lastname', 'like', '%' . $search . '%')
-                        ->orWhere('door_no', 'like', '%' . $search . '%');
+                        ->orWhere('lastname', 'like', '%' . $search . '%');
                 });
             })
             ->when($sort === 'name', fn ($query) => $query->orderBy('name', $direction)->orderBy('lastname', $direction))
@@ -73,16 +72,19 @@ class SakinController extends Controller
             $sakin = $bina->sakinler()->findOrFail($request->route('sakinid'));
         }
 
+        $flats = $bina->flats()->orderBy('door_no')->get();
+
         return Inertia::render('SakinForm', [
             'bina' => [
                 'id' => $bina->id,
                 'name' => $bina->name,
             ],
+            'flats' => $flats,
             'sakin' => $sakin ? [
                 'id' => $sakin->id,
                 'name' => $sakin->name,
                 'lastname' => $sakin->lastname,
-                'door_no' => $sakin->door_no,
+                'flat_id' => $sakin->flat_id,
                 'is_evsahibi' => (bool) $sakin->is_evsahibi,
                 'payratio' => $sakin->payratio,
                 'phone' => $sakin->phone,
@@ -95,7 +97,7 @@ class SakinController extends Controller
             'oldInput' => [
                 'isim' => old('isim'),
                 'soyisim' => old('soyisim'),
-                'door_no' => old('door_no'),
+                'flat_id' => old('flat_id'),
                 'sahiplik' => old('sahiplik'),
                 'payratio' => old('payratio'),
                 'telno' => old('telno'),
@@ -116,7 +118,7 @@ class SakinController extends Controller
         $props['bina_id'] = $bina->id;
         $props['name'] = $req->input('isim');
         $props['lastname'] = $req->input('soyisim');
-        $props['door_no'] = $req->input('door_no');
+        $props['flat_id'] = $req->input('flat_id');
         $props['is_evsahibi'] = $req->input('sahiplik');
         $props['payratio'] = $req->input('payratio');
         $props['phone'] = $req->input('telno');
@@ -144,7 +146,7 @@ class SakinController extends Controller
         $props['bina_id'] = $bina->id;
         $props['name'] = $req->input('isim');
         $props['lastname'] = $req->input('soyisim');
-        $props['door_no'] = $req->input('door_no');
+        $props['flat_id'] = $req->input('flat_id');
         $props['is_evsahibi'] = $req->input('sahiplik');
         $props['payratio'] = $req->input('payratio');
         $props['phone'] = $req->input('telno');
@@ -167,7 +169,7 @@ class SakinController extends Controller
         $request->validate([
             'isim' => ['required', 'string', 'max:255'],
             'soyisim' => ['required', 'string', 'max:255'],
-            'door_no' => ['required', 'string', 'max:255'],
+            'flat_id' => ['required', 'integer'],
             'sahiplik' => ['required', 'in:0,1'],
             'payratio' => ['required', 'numeric', 'min:50', 'max:100'],
             'telno' => ['required', 'string', 'max:16'],
@@ -192,7 +194,7 @@ class SakinController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'lastname' => $user->lastname,
-                'door_no' => $user->door_no,
+                'door_no' => $user?->flat?->door_no,
                 'is_evsahibi' => (bool) $user->is_evsahibi,
                 'phone' => $user->phone,
                 'email' => $user->email,

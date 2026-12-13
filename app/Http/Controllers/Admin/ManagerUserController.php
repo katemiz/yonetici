@@ -64,7 +64,7 @@ class ManagerUserController extends Controller
                 'name' => $user->name,
                 'lastname' => $user->lastname,
                 'email' => $user->email,
-                'door_no' => $user->door_no,
+                'door_no' => $user?->flat?->door_no,
                 'is_evsahibi' => (bool) $user->is_evsahibi,
                 'is_active' => (bool) $user->is_active,
                 'is_sakin' => (bool) $user->is_sakin,
